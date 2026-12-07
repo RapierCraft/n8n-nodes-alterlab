@@ -1,0 +1,59 @@
+{
+  "queued": {
+    "job_id": "7c1f0a52-3a9e-4a2b-9d3e-5b6f1c0d2e11",
+    "status": "processing",
+    "result": null,
+    "error": null,
+    "next_action": null,
+    "cost_usd": 0
+  },
+  "succeeded": {
+    "job_id": "7c1f0a52-3a9e-4a2b-9d3e-5b6f1c0d2e11",
+    "status": "succeeded",
+    "result": {
+      "url": "https://example.com/",
+      "status_code": 200,
+      "title": "Example Domain",
+      "cached": false,
+      "response_time_ms": 4210,
+      "size_bytes": 1256,
+      "content": {
+        "text": "Example Domain",
+        "markdown": "# Example Domain",
+        "json": null
+      }
+    },
+    "error": null,
+    "next_action": null,
+    "cost_usd": 0.004
+  },
+  "failed": {
+    "job_id": "7c1f0a52-3a9e-4a2b-9d3e-5b6f1c0d2e12",
+    "status": "failed",
+    "result": null,
+    "error": {
+      "code": "blocked",
+      "message": "Target blocked all tiers",
+      "charged": false
+    },
+    "next_action": "Retry with a higher tier or enable Use Proxy",
+    "cost_usd": 0
+  },
+  "cancelled": {
+    "job_id": "7c1f0a52-3a9e-4a2b-9d3e-5b6f1c0d2e13",
+    "status": "cancelled",
+    "result": null,
+    "error": "Job cancelled by user",
+    "next_action": null,
+    "cost_usd": 0
+  },
+  "rate_limit_429": {
+    "detail": {
+      "error": "rate_limit_exceeded",
+      "message": "Too many requests",
+      "scope": "api_key",
+      "limit": "60/minute",
+      "retry_after_seconds": 12
+    }
+  }
+}
