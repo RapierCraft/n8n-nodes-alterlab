@@ -1880,6 +1880,54 @@ export class AlterLab implements INodeType {
         },
       },
 
+      // ── Auto-generated from OpenAPI spec ──
+      {
+        displayName: 'Screenshot Delivery',
+        name: 'screenshot_delivery',
+        type: 'json',
+        default: "",
+        description: 'Also upload the screenshot to your S3 bucket via a storage integration (requires screenshot=true)',
+        displayOptions: {
+          show: {
+            resource: ['scrape'],
+            operation: ['scrape'],
+          },
+        },
+      },
+
+      {
+        displayName: 'Screenshot Media',
+        name: 'screenshot_media',
+        type: 'options',
+        default: "",
+        description: 'Capture a scrolling animated GIF or MP4 of the page (requires render_js true or "auto")',
+        displayOptions: {
+          show: {
+            resource: ['scrape'],
+            operation: ['scrape'],
+          },
+        },
+        options: [
+          { name: 'Default', value: '' },
+          { name: 'Gif', value: 'gif' },
+          { name: 'Mp4', value: 'mp4' },
+        ],
+      },
+
+      {
+        displayName: 'Screenshot Options',
+        name: 'screenshot_options',
+        type: 'json',
+        default: "",
+        description: 'Capture options for screenshot and generate_pdf: device presets, viewport, device_scale_factor, full_page',
+        displayOptions: {
+          show: {
+            resource: ['scrape'],
+            operation: ['scrape'],
+          },
+        },
+      },
+
       //  CRAWL RESOURCE
       // ══════════════════════════════════════════════════════
 
