@@ -18,6 +18,12 @@ import {
   resolveApiUrl,
   resolvePollUrl,
 } from "./url";
+import {
+  classifyJobPoll,
+  describeRateLimit,
+  retryAfterSeconds,
+  toText,
+} from "./job";
 import type {
   CrawlResumeInput,
   CrawlSettingsInput,
@@ -5120,16 +5126,35 @@ export class AlterLab implements INodeType {
             const pollBody = (pollResponse as { body: Record<string, unknown> })
               .body;
 
-            if (pollStatus === 200 && pollBody?.status_code) {
-              statusCode = 200;
-              responseBody = pollBody;
-              break;
+            if (pollStatus === 429 || pollStatus === 503) {
+              const wait = retryAfterSeconds(
+                (pollResponse as { headers?: unknown }).headers,
+                pollBody,
+              );
+              if (wait !== undefined) {
+                await sleep(wait * 1000);
+                continue;
+              }
             }
 
             if (pollStatus >= 400) {
               statusCode = pollStatus;
               responseBody = pollBody;
               break;
+            }
+
+            const jobPoll = classifyJobPoll(pollBody);
+            if (jobPoll.state === "succeeded") {
+              statusCode = 200;
+              responseBody = jobPoll.result;
+              break;
+            }
+            if (jobPoll.state === "failed") {
+              throw new NodeOperationError(
+                this.getNode(),
+                `Scrape job ${jobPoll.failure.status}: ${jobPoll.failure.message}`,
+                { itemIndex: i, description: jobPoll.failure.description },
+              );
             }
 
             // Still processing (200 with status: "processing") — continue polling
@@ -5260,7 +5285,7 @@ function handleApiError(
   itemIndex: number,
 ): never {
   const detail =
-    (body?.detail as string) ?? (body?.message as string) ?? "Unknown error";
+    toText(body?.detail) ?? toText(body?.message) ?? "Unknown error";
 
   switch (statusCode) {
     case 401:
@@ -5282,7 +5307,7 @@ function handleApiError(
     case 429:
       throw new NodeApiError(ctx.getNode(), body, {
         message: "Rate limit exceeded",
-        description: `${detail}. Upgrade your plan for higher rate limits at https://alterlab.io/pricing?${UTM}`,
+        description: `${describeRateLimit(body)}. Upgrade your plan for higher rate limits at https://alterlab.io/pricing?${UTM}`,
         httpCode: "429",
         itemIndex,
       });
