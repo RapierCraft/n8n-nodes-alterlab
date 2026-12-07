@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.15.5] - 2026-12-07
+
+- Sync node fields with the AlterLab OpenAPI spec
+
 ## [0.15.4] - 2026-12-07
 
 - Fix: the scrape node now reads the real async job envelope (`status`, nested `result`, `error`, `next_action`). Completed jobs return the flattened result immediately and failed, rejected, cancelled or expired jobs raise a typed error (message, next step, charged) instead of a false 120 s "timed out" error.
