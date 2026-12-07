@@ -119,3 +119,28 @@ test("429 error prints scope, limit and retry_after_seconds", async () => {
     },
   );
 });
+
+// ---- Recorded production envelopes (2026-12-07) ----
+const rec = require("./fixtures/recorded-job-envelopes.json");
+const recAccepted = { statusCode: 202, body: rec.accepted_202 };
+
+test("recorded: real succeeded envelope returns flattened result", async () => {
+  assert.equal(classifyJobPoll(rec.succeeded).state, "succeeded");
+  const { items } = await run([recAccepted, http(rec.succeeded)]);
+  assert.equal(items[0].statusCode, rec.succeeded.result.status_code);
+});
+
+test("recorded: real failed envelope (HTTP 200, status:failed) raises typed error with next_action", async () => {
+  const c = classifyJobPoll(rec.failed_challenge);
+  assert.equal(c.state, "failed");
+  await assert.rejects(
+    () => run([recAccepted, http(rec.failed_challenge)]),
+    (err) => {
+      assert.doesNotMatch(err.message, /timed out/);
+      assert.match(err.message, /The site challenged this attempt/);
+      assert.match(String(err.description), /Charged: no/);
+      assert.doesNotMatch(String(err.description), /\[object Object\]/);
+      return true;
+    },
+  );
+});

@@ -1,0 +1,147 @@
+{
+  "_provenance": "Recorded 2026-12-07 from api.alterlab.io (production), internal test identity, no customer data. AlterLab #43312.",
+  "accepted_202": {
+    "job_id": "459e0ff9-2b2e-4926-a0a7-5a5adb940a4a",
+    "poll_url": "/api/v1/jobs/459e0ff9-2b2e-4926-a0a7-5a5adb940a4a"
+  },
+  "succeeded": {
+    "status": "succeeded",
+    "result": {
+      "tier_used": "1",
+      "size_bytes": 577,
+      "content": {
+        "markdown": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\n"
+      },
+      "response_time_ms": 567,
+      "scrape_time_ms": 566,
+      "structure_time_ms": 1,
+      "queue_wait_ms": 611,
+      "extraction_method": "algorithmic",
+      "method_details": null,
+      "version": "v1",
+      "screenshot_url": null,
+      "pdf_url": null,
+      "artifact_billing_reconciliation_pending": false,
+      "screenshot_failed": false,
+      "pdf_failed": false,
+      "ocr_results": null,
+      "content_truncated": null,
+      "metadata": {},
+      "action_results": null,
+      "final_url": "https://example.com/",
+      "redirect_chain": null,
+      "status_code": 200,
+      "tier_status_codes": {
+        "1": 200
+      },
+      "proxy_used": null,
+      "captured_cookies": null,
+      "billing": {
+        "total_credits": 200,
+        "final_cost_microcents": 200,
+        "scraping_credits": 200,
+        "structuring_credits": 0,
+        "tier_used": "1",
+        "charged": true,
+        "is_byop": false,
+        "egress": null,
+        "tier_price_microcents": 200,
+        "action_screenshots": null,
+        "action_screenshot_microcents": null,
+        "action_downloads": null,
+        "action_download_microcents": null,
+        "action_download_bytes": null,
+        "proxy_bytes": 0,
+        "included_bytes": 107374,
+        "billed_extra_mib": 0,
+        "byte_surcharge_credits": 0,
+        "total_credits_usd": "0.000200",
+        "final_cost_microcents_usd": "0.000200",
+        "scraping_credits_usd": "0.000200",
+        "structuring_credits_usd": "0.000000",
+        "tier_price_microcents_usd": "0.000200",
+        "byte_surcharge_credits_usd": "0.000000",
+        "cost_usd": "0.000200"
+      },
+      "cost_usd": "0.000200"
+    },
+    "error": null,
+    "cost_usd": "0.000200"
+  },
+  "failed_challenge": {
+    "status": "failed",
+    "result": null,
+    "error": {
+      "message": "The site challenged this attempt. No charge was applied. Wait about 60 seconds and resubmit. Nothing is retried automatically.",
+      "url": "https://www.opentable.com/new-york-restaurant-listings",
+      "tier_failures": [
+        {
+          "tier": 2,
+          "status_code": 403,
+          "reason": "bot_detection",
+          "elapsed_ms": 162
+        },
+        {
+          "tier": 3,
+          "status_code": 200,
+          "reason": "bot_detection",
+          "elapsed_ms": 3417
+        },
+        {
+          "tier": 3,
+          "status_code": 200,
+          "reason": "bot_detection",
+          "elapsed_ms": 3897
+        },
+        {
+          "tier": 3,
+          "status_code": 403,
+          "reason": "bot_detection",
+          "elapsed_ms": 2535
+        },
+        {
+          "tier": 3,
+          "status_code": 200,
+          "reason": "bot_detection",
+          "elapsed_ms": 4526
+        },
+        {
+          "tier": 3,
+          "status_code": 200,
+          "reason": "bot_detection",
+          "elapsed_ms": 2309
+        },
+        {
+          "tier": 4,
+          "status_code": 200,
+          "reason": "unknown",
+          "elapsed_ms": 40835
+        }
+      ],
+      "suggestion": "We could not retrieve content for this URL on this attempt. Retry, or contact support with the job id.",
+      "error_code": "anti_bot_blocked",
+      "protection_type": "blocked",
+      "retryable": true,
+      "retry_after_s": 60,
+      "charged": false,
+      "auto_retry": "none"
+    },
+    "next_action": {
+      "type": "wait",
+      "params": {
+        "retry_after": 60
+      },
+      "price_microcents": null,
+      "docs_url": "https://alterlab.io/docs/api",
+      "reason_class": "challenge",
+      "retry_with": null,
+      "estimated_cost_microcents": null,
+      "retry_after_s": null,
+      "action_url": null,
+      "retryable": true,
+      "charged": false,
+      "auto_retry": "none"
+    },
+    "cost_usd": "0.000000"
+  }
+}
