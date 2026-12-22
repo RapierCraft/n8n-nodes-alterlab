@@ -425,7 +425,7 @@ test("API-key execution resolves all operation polling requests", async () => {
       },
       responses: [
         response({ job_id: "j1" }, 202),
-        response({ status_code: 200, content: "ok" }),
+        response({ job_id: "j1", status: "succeeded", result: { status_code: 200, content: "ok" } }),
       ],
       expected: ["/api/v1/scrape", "/api/v1/jobs/j1"],
     },

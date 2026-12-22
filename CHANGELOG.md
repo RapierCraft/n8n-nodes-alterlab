@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.15.6] - 2026-12-22
+
+- Fix: every sign-up, API key and billing link pointed at `app.alterlab.io`, which does not resolve. They now point at `alterlab.io`.
+- OAuth2 ("Sign in with AlterLab") is listed first and explains that new users can sign up while connecting. API-key credentials and saved workflows are unchanged.
+- The credential Test sends `X-AlterLab-Source`, like every other request.
+- Clearer errors for a missing credential, an invalid key, an empty balance and a 403 refused before the API.
+- README prices brought up to date.
+- Fix: the OAuth2 credential requested only `scrape`, so with a manually registered client the credential test and Get Balance failed with 403, as did Session operations. It now requests `scrape account:read billing:read sessions`. Manually registered clients must be registered again with these scopes.
+- n8n 2.49+ now asks consent for those four permissions only, not everything AlterLab offers.
+
+## [0.15.5] - 2026-12-07
+
+- Sync node fields with the AlterLab OpenAPI spec
+
+## [0.15.4] - 2026-12-07
+
+- Fix: the scrape node now reads the real async job envelope (`status`, nested `result`, `error`, `next_action`). Completed jobs return the flattened result immediately and failed, rejected, cancelled or expired jobs raise a typed error (message, next step, charged) instead of a false 120 s "timed out" error.
+- Fix: 429 errors show `scope`, `limit` and `retry_after_seconds` instead of "[object Object]"; polling honours `Retry-After` on 429/503.
+
+## [0.15.3] - 2026-11-23
+
+- Sync node fields with the AlterLab OpenAPI spec
+
 ## [0.15.2] - 2026-11-13
 
 - Pass n8n's community-node vetting ruleset (`@n8n/node-cli` / `eslint-plugin-n8n-nodes-base` / `@n8n/eslint-plugin-community-nodes`) so the node can be verified for n8n Cloud.

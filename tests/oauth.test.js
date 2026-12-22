@@ -35,7 +35,7 @@ function values(overrides = {}) {
 
 test("every override uses a property name inherited from n8n's oAuth2Api (ALT-80)", () => {
   const inheritedNames = new Set(inherited.map((p) => p.name));
-  for (const p of cred.properties) {
+  for (const p of cred.properties.filter((p) => p.type !== "notice")) {
     assert.ok(inheritedNames.has(p.name), `${p.name} is not an inherited oAuth2Api property`);
   }
   assert.equal(byName.authorizationUrl, undefined, "authorizationUrl is not an n8n property; use authUrl");
@@ -68,9 +68,48 @@ test("no secret is shipped in the public package", () => {
 });
 
 test("scopes come from the backend vocabulary", () => {
-  assert.deepEqual([...ALTERLAB_OAUTH_SCOPES].sort(), ["billing", "read", "scrape", "write"]);
+  // AlterLab services/api/app/security/oauth_scopes.py
+  assert.deepEqual(
+    [...ALTERLAB_OAUTH_SCOPES],
+    ["scrape", "account:read", "billing:read", "sessions", "hands:read", "hands:write", "hands:control", "api_key:issue"],
+  );
   for (const s of byName.scope.default.split(" ")) assert.ok(ALTERLAB_OAUTH_SCOPES.includes(s), s);
-  assert.equal(byName.scope.default, "scrape", "least privilege: read+write only");
+});
+
+test("requested scopes cover every shipped operation and nothing more", () => {
+  // Scope each AlterLab route family the node calls requires (OAuth is default-deny).
+  const routeScopes = {
+    "auth/identity": "account:read", // credential test
+    "billing/balance": "billing:read", // Account > Get Balance
+    sessions: "sessions",
+    scrape: "scrape",
+    jobs: "scrape",
+    crawl: "scrape",
+    search: "scrape",
+    map: "scrape",
+    extract: "scrape",
+    batch: "scrape",
+    batches: "scrape",
+  };
+  const fs = require("node:fs");
+  const source =
+    fs.readFileSync(require.resolve("../dist/nodes/AlterLab/AlterLab.node.js"), "utf8") +
+    cred.test.request.url;
+  const families = [...source.matchAll(/\/api\/v1\/([a-z-]+)(\/(identity|balance))?/g)].map((m) =>
+    ["auth", "billing"].includes(m[1]) ? m[1] + m[2] : m[1],
+  );
+  const needed = new Set(
+    families.map((family) => {
+      assert.ok(routeScopes[family], `no known OAuth scope for /api/v1/${family}`);
+      return routeScopes[family];
+    }),
+  );
+  assert.deepEqual(byName.scope.default.split(" ").sort(), [...needed].sort());
+});
+
+test("n8n is told to register with the declared scopes, not everything advertised", () => {
+  // n8n >= 2.49 requests the `scope` default instead of `scopes_supported` only when set.
+  assert.equal(cred.dynamicClientRegistration, true);
 });
 
 test("default UI: automatic registration, no inherited blank required field is visible", () => {
@@ -107,13 +146,13 @@ test("OAuth credential test is valid for OAuth bearer tokens", () => {
   assert.ok(!request.url.includes("usage"));
 });
 
-test("API-key credential stays the unchanged default", () => {
+test("API-key credential is unchanged and OAuth2 is listed first", () => {
   const apiKey = new AlterLabApi();
   assert.equal(apiKey.name, "alterLabApi");
   assert.equal(apiKey.authenticate.properties.headers["X-API-Key"], "={{$credentials.apiKey}}");
   assert.equal(apiKey.properties.find((p) => p.name === "baseUrl").default, "https://api.alterlab.io");
   const creds = new AlterLab().description.credentials.map((c) => c.name);
-  assert.deepEqual(creds, ["alterLabApi", "alterLabOAuth2Api"]);
+  assert.deepEqual(creds, ["alterLabOAuth2Api", "alterLabApi"]);
 });
 
 test("package manifest registers both credentials", () => {

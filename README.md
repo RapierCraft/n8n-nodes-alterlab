@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://app.alterlab.io/signin?redirect=/dashboard/keys&source=n8n&utm_source=n8n&utm_medium=integration&utm_campaign=community_node"><strong>Get Started Free →</strong></a> &nbsp; $1 free balance on signup — up to 5,000 scrapes.
+  <a href="https://alterlab.io/signup?callbackUrl=%2Fdashboard%2Fkeys&utm_source=n8n&utm_medium=integration&utm_campaign=readme_top"><strong>Get Started Free →</strong></a> &nbsp; $1 free balance on signup — up to 5,000 scrapes.
 </p>
 
 ---
@@ -36,7 +36,7 @@ AlterLab replaces chains of Browserless, proxy rotators, and custom retry logic 
 | Anti-bot bypass (Cloudflare, DataDome, Akamai) | No | Yes — automatic |
 | JavaScript rendering (React, Angular, Vue SPAs) | No | Yes — full Chromium |
 | Structured data extraction (JSON, Schema.org) | No | Yes — built-in profiles |
-| Smart tier escalation (cheapest method first) | N/A | Yes — saves 60-80% vs browser-only |
+| Smart tier escalation (cheapest method first) | N/A | Yes |
 | Residential proxy rotation | No | Yes — 195+ countries |
 | Screenshot and PDF capture | No | Yes |
 | OCR text extraction from images | No | Yes |
@@ -45,13 +45,13 @@ AlterLab replaces chains of Browserless, proxy rotators, and custom retry logic 
 
 AlterLab uses a multi-tier scraping architecture that automatically selects the cheapest method capable of fetching each URL:
 
-1. **Curl** ($0.0002/req) — Direct HTTP for static pages, RSS feeds, public APIs
-2. **HTTP** ($0.0003/req) — TLS fingerprint rotation for moderately protected sites
-3. **Stealth** ($0.0005/req) — Browser impersonation for Cloudflare/DataDome-protected sites
-4. **Light JS** ($0.0007/req) — Lightweight JS extraction from server-rendered HTML
-5. **Browser** ($0.001/req) — Full headless Chromium for JavaScript-heavy SPAs
+1. **Direct fetch** ($0.0002/req): static pages, blogs, docs, news
+2. **Full HTTP client** ($0.0003/req): modern sites and JSON endpoints
+3. **Managed sessions** ($0.002/req): cookies, redirects and retries handled for you
+4. **Light JavaScript rendering** ($0.0025/req): pages that need some JavaScript
+5. **Full browser rendering** ($0.004/req): JavaScript-heavy single-page apps
 
-Auto mode starts at Tier 1 and escalates only when blocked. Most websites resolve at Tiers 1-2, so **$1 gets you 1,000 to 5,000 scrapes** depending on the sites you target.
+Auto mode starts at the cheapest tier and escalates only when needed. Each request is billed at the tier that returned the page, so **$1 buys from 5,000 direct fetches down to 250 full browser renders**.
 
 <p align="center">
   <img src="assets/platform-dashboard.png" alt="AlterLab Cortex — intelligent web scraping platform" width="650" />
@@ -71,24 +71,26 @@ npm install n8n-nodes-alterlab
 
 ### Connect Your Account
 
-**Option A — API key (default, works everywhere):**
-1. [Sign up free](https://app.alterlab.io/signin?redirect=/dashboard/keys&source=n8n&utm_source=n8n&utm_medium=integration&utm_campaign=community_node) and copy your API key
-2. In n8n: **Credentials → New → AlterLab API** → paste key
-
-**Option B — OAuth2 (browser sign-in, no key to copy):**
+**Option A — Sign in with AlterLab (OAuth2, recommended: no key to copy):**
 1. Add an AlterLab node and choose **Create New → AlterLab OAuth2 API**
-2. Click **Connect my account**, sign in to AlterLab and approve access
+2. Click **Connect**, sign in (or create a free account in the same window) and approve access
+
+The node needs four permissions: `scrape`, `account:read` (credential test), `billing:read` (Get Balance) and `sessions` (Session operations). n8n 2.49 and newer asks for exactly these. Older n8n versions ask for every permission AlterLab offers, including creating an API key and controlling Hands; to avoid that, use the manual registration below or an API key. If you connected before 0.15.6 with a manually registered client, register a new one with the scopes below and reconnect.
+
+**Option B — API key (works everywhere, including plain-HTTP n8n):**
+1. [Sign up free](https://alterlab.io/signup?callbackUrl=%2Fdashboard%2Fkeys&utm_source=n8n&utm_medium=integration&utm_campaign=readme_setup) and copy your API key
+2. In n8n: **Credentials → New → AlterLab API** → paste key
 
 That is the whole setup on n8n Cloud and on self-hosted n8n. The credential uses OAuth 2.0 **Authorization Code with PKCE** and **Dynamic Client Registration** (RFC 7591): n8n discovers AlterLab's endpoints from `https://api.alterlab.io/.well-known/oauth-authorization-server`, registers itself for *its own* callback URL and gets a public client ID. No client secret exists, so nothing secret ships in this package and no per-instance allowlist is needed.
 
 Requirements:
-- n8n 2.10 or newer (verified on 2.10.2), which has dynamic client registration built into its OAuth2 credential. Older n8n: use Option A or the manual registration below.
-- Your n8n must be reachable over **HTTPS** at its public URL (`WEBHOOK_URL` / `N8N_EDITOR_BASE_URL`); AlterLab only accepts `https://` redirect URIs for n8n-style (web) clients, so a plain `http://` callback is rejected.
+- n8n 2.10 or newer (verified on 2.10.2), which has dynamic client registration built into its OAuth2 credential. Older n8n: use Option B or the manual registration below.
+- Your n8n must be served over **HTTPS** (`WEBHOOK_URL` / `N8N_EDITOR_BASE_URL`), or on `http://localhost` for a local n8n. A plain `http://` callback on any other host is rejected.
 - Access tokens are short lived (1 hour) and n8n refreshes them automatically with the refresh token; reconnect only if you revoke access in AlterLab.
 
 #### Manual client registration (if you cannot use dynamic registration)
 
-In the credential, switch **Register Client Automatically** off, then register your n8n callback once. Your callback is shown in the credential as **OAuth Redirect URL** (`https://<your-n8n>/rest/oauth2-credential/callback`):
+In the credential, switch **Register Client Automatically** off (n8n 2.49 and newer: choose the custom OAuth app setup mode at the top of the window), then register your n8n callback once. Your callback is shown in the credential as **OAuth Redirect URL** (`https://<your-n8n>/rest/oauth2-credential/callback`):
 
 ```bash
 curl -sS -X POST https://api.alterlab.io/api/v1/oauth/register \
@@ -98,13 +100,13 @@ curl -sS -X POST https://api.alterlab.io/api/v1/oauth/register \
     "redirect_uris": ["https://n8n.example.com/rest/oauth2-credential/callback"],
     "token_endpoint_auth_method": "none",
     "grant_types": ["authorization_code", "refresh_token"],
-    "scope": "scrape"
+    "scope": "scrape account:read billing:read sessions"
   }'
 ```
 
-Paste the returned `client_id` into **Client ID** and leave **Client Secret** empty (public PKCE client). Registration is limited to 5 requests per hour per IP address.
+Paste the returned `client_id` into **Client ID** and leave **Client Secret** empty (public PKCE client). For a local n8n with an `http://localhost` callback, also send `"application_type": "native"`. Registration is limited to 5 requests per hour per IP address.
 
-Supported scopes are `scrape` (read and write, enough for every operation of this node), `read`, `write` and `billing`.
+Register all four scopes: a token without one of them is refused (403) on the operations that need it.
 
 > Do not put `https://api.alterlab.io/api/v1/oauth/authorize` into an *Authorization URL* field yourself: the AlterLab credential already sets the correct browser route (`https://alterlab.io/oauth/authorize`).
 
@@ -196,27 +198,28 @@ Monitor property listing sites for new entries matching your criteria. Extract p
 
 ## Pricing — Pay-As-You-Go Web Scraping
 
-No subscriptions. No monthly minimums. Add balance and use it whenever you need it.
+Pay per successful request from a prepaid balance. Current prices: [alterlab.io/pricing](https://alterlab.io/pricing?utm_source=n8n&utm_medium=integration&utm_campaign=readme_pricing) (machine readable: `https://alterlab.io/api/v1/pricing`).
 
 ### Base Scraping Costs
 
 | Tier | Cost per Request | Use Case |
 |---|---|---|
-| Curl | $0.0002 | Static pages, RSS feeds, public APIs |
-| HTTP | $0.0003 | Sites with basic TLS fingerprinting |
-| Stealth | $0.0005 | Cloudflare, DataDome, PerimeterX protected sites |
-| Light JS | $0.0007 | Server-rendered pages needing JSON extraction |
-| Browser | $0.001 | Full JavaScript SPAs (React, Angular, Vue) |
+| Direct fetch | $0.0002 | Static pages, blogs, docs, news |
+| Full HTTP client | $0.0003 | Modern sites, JSON endpoints |
+| Managed sessions | $0.002 | Cookies, redirects and retries handled for you |
+| Light JavaScript rendering | $0.0025 | Pages that need some JavaScript |
+| Full browser rendering | $0.004 | JavaScript SPAs (React, Angular, Vue) |
 
 ### Optional Add-Ons
 
 | Add-On | Extra Cost per Request | Description |
 |---|---|---|
-| JavaScript Rendering | +$0.0006 | Headless Chromium for dynamic content |
 | Screenshot Capture | +$0.0002 | Full-page PNG screenshot |
 | PDF Export | +$0.0004 | Rendered page as downloadable PDF |
 | OCR Text Extraction | +$0.001 | Extract text from images on the page |
-| Premium Residential Proxy | +$0.0002 | Geo-targeted proxy (US, DE, GB, JP, and 190+ more) |
+| Structured Extraction | +$0.001 | LLM extraction on a scraped page |
+| Proxy routing on request | +$0.0002 | Route through a proxy (`use_proxy`) |
+| Geo-targeting | +$0.00125 | Exit in a chosen country |
 
 ## Node Reference
 
@@ -284,7 +287,7 @@ Yes. Set the mode to `js` or enable "Render JavaScript" in the Advanced Options.
 
 ### How is AlterLab different from Apify, Browserless, or ScrapingBee?
 
-AlterLab starts at $0.0002 per request — 20x cheaper than most scraping APIs — because it only uses expensive browser rendering when a site actually requires it. Most scraping APIs charge browser-tier prices for every request. AlterLab's smart tier escalation means you only pay for what each site requires. No subscriptions, no monthly minimums.
+AlterLab starts at $0.0002 per request and uses browser rendering only when a page requires it, so you pay for what each site needs.
 
 ### Can I scrape Amazon, Walmart, and other e-commerce sites?
 
@@ -292,11 +295,11 @@ Yes. AlterLab handles all major e-commerce anti-bot protection including Cloudfl
 
 ### Does AlterLab work with n8n Cloud and self-hosted n8n?
 
-Yes, both. Install via **Settings → Community Nodes** on n8n Cloud, or `npm install n8n-nodes-alterlab` for self-hosted. OAuth2 authentication works on both (see *Connect Your Account* for the HTTPS callback requirement on self-hosted n8n).
+Yes, both. Install via **Settings → Community Nodes** on n8n Cloud, or `npm install n8n-nodes-alterlab` for self-hosted. OAuth2 authentication works on both (see *Connect Your Account*: self-hosted n8n needs HTTPS, or `http://localhost` for a local n8n).
 
 ### Is there rate limiting?
 
-Free-tier accounts have rate limits. Adding any balance to your account removes rate limits. Concurrent request limits scale with your balance.
+Yes. Request and concurrency limits scale with your balance, see [pricing](https://alterlab.io/pricing?utm_source=n8n&utm_medium=integration&utm_campaign=readme_pricing).
 
 ### What output format is best for AI and LLM workflows?
 
@@ -331,7 +334,7 @@ Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishe
 ## Support
 
 - [API Documentation](https://docs.alterlab.io/api?utm_source=n8n&utm_medium=integration&utm_campaign=community_node)
-- [Dashboard & Usage](https://app.alterlab.io/dashboard?utm_source=n8n&utm_medium=integration&utm_campaign=community_node)
+- [Dashboard & Usage](https://alterlab.io/dashboard?utm_source=n8n&utm_medium=integration&utm_campaign=readme_support)
 - [GitHub Issues](https://github.com/RapierCraft/n8n-nodes-alterlab/issues)
 - [support@alterlab.io](mailto:support@alterlab.io)
 

@@ -70,7 +70,7 @@ test("every request sends X-AlterLab-Source (scrape, poll, crawl, batch, session
     [{ ...scrapeBase }, [ok({ status_code: 200, content: "x" })]],
     [
       { ...scrapeBase, outputOptions: { timeout: 1 } },
-      [ok({ job_id: "j1" }, 202), ok({ status_code: 200, content: "x" })],
+      [ok({ job_id: "j1" }, 202), ok({ job_id: "j1", status: "succeeded", result: { status_code: 200, content: "x" } })],
     ],
     [
       {

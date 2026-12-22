@@ -18,6 +18,12 @@ import {
   resolveApiUrl,
   resolvePollUrl,
 } from "./url";
+import {
+  classifyJobPoll,
+  describeRateLimit,
+  retryAfterSeconds,
+  toText,
+} from "./job";
 import type {
   CrawlResumeInput,
   CrawlSettingsInput,
@@ -40,8 +46,7 @@ import {
   parseCrawlExport,
   parseJsonArrayParam,
 } from "./params";
-
-const UTM = "utm_source=n8n&utm_medium=integration&utm_campaign=community_node";
+import { billingUrl, keysUrl, pricingUrl, signupUrl } from "./links";
 
 export class AlterLab implements INodeType {
   description: INodeTypeDescription = {
@@ -65,12 +70,12 @@ export class AlterLab implements INodeType {
     outputs: [NodeConnectionTypes.Main],
     credentials: [
       {
-        name: "alterLabApi",
-        displayName: "API Key",
+        name: "alterLabOAuth2Api",
+        displayName: "Sign in with AlterLab (Recommended)",
       },
       {
-        name: "alterLabOAuth2Api",
-        displayName: "OAuth2",
+        name: "alterLabApi",
+        displayName: "API Key",
       },
     ],
     properties: [
@@ -1857,7 +1862,72 @@ export class AlterLab implements INodeType {
             operation: ['scrape'],
           },
         },
-      },//  CRAWL RESOURCE
+      },
+
+      // ── Auto-generated from OpenAPI spec ──
+      {
+        displayName: 'Suggestions',
+        name: 'suggestions',
+        type: 'boolean',
+        default: true,
+        description: 'Whether to include the recurring-use `suggestions` item (schedule or crawl hint) in the response',
+        displayOptions: {
+          show: {
+            resource: ['scrape'],
+            operation: ['scrape'],
+          },
+        },
+      },
+
+      // ── Auto-generated from OpenAPI spec ──
+      {
+        displayName: 'Screenshot Delivery',
+        name: 'screenshot_delivery',
+        type: 'json',
+        default: "",
+        description: 'Also upload the screenshot to your S3 bucket via a storage integration (requires screenshot=true)',
+        displayOptions: {
+          show: {
+            resource: ['scrape'],
+            operation: ['scrape'],
+          },
+        },
+      },
+
+      {
+        displayName: 'Screenshot Media',
+        name: 'screenshot_media',
+        type: 'options',
+        default: "",
+        description: 'Capture a scrolling animated GIF or MP4 of the page (requires render_js true or "auto")',
+        displayOptions: {
+          show: {
+            resource: ['scrape'],
+            operation: ['scrape'],
+          },
+        },
+        options: [
+          { name: 'Default', value: '' },
+          { name: 'Gif', value: 'gif' },
+          { name: 'Mp4', value: 'mp4' },
+        ],
+      },
+
+      {
+        displayName: 'Screenshot Options',
+        name: 'screenshot_options',
+        type: 'json',
+        default: "",
+        description: 'Capture options for screenshot and generate_pdf: device presets, viewport, device_scale_factor, full_page',
+        displayOptions: {
+          show: {
+            resource: ['scrape'],
+            operation: ['scrape'],
+          },
+        },
+      },
+
+      //  CRAWL RESOURCE
       // ══════════════════════════════════════════════════════
 
       {
@@ -3482,7 +3552,18 @@ export class AlterLab implements INodeType {
           credType = "alterLabOAuth2Api";
         } catch {
           // OAuth2 not configured, fall back to API key
-          credentials = await this.getCredentials("alterLabApi");
+          try {
+            credentials = await this.getCredentials("alterLabApi");
+          } catch (error) {
+            throw new NodeOperationError(
+              this.getNode(),
+              "No usable AlterLab credential",
+              {
+                itemIndex: i,
+                description: `${(error as Error).message}. Select or create a credential on this node. New to AlterLab? Sign up free: ${signupUrl("error_no_credential")}`,
+              },
+            );
+          }
         }
 
         const apiBaseUrl = normalizeBaseUrl(
@@ -5103,16 +5184,35 @@ export class AlterLab implements INodeType {
             const pollBody = (pollResponse as { body: Record<string, unknown> })
               .body;
 
-            if (pollStatus === 200 && pollBody?.status_code) {
-              statusCode = 200;
-              responseBody = pollBody;
-              break;
+            if (pollStatus === 429 || pollStatus === 503) {
+              const wait = retryAfterSeconds(
+                (pollResponse as { headers?: unknown }).headers,
+                pollBody,
+              );
+              if (wait !== undefined) {
+                await sleep(wait * 1000);
+                continue;
+              }
             }
 
             if (pollStatus >= 400) {
               statusCode = pollStatus;
               responseBody = pollBody;
               break;
+            }
+
+            const jobPoll = classifyJobPoll(pollBody);
+            if (jobPoll.state === "succeeded") {
+              statusCode = 200;
+              responseBody = jobPoll.result;
+              break;
+            }
+            if (jobPoll.state === "failed") {
+              throw new NodeOperationError(
+                this.getNode(),
+                `Scrape job ${jobPoll.failure.status}: ${jobPoll.failure.message}`,
+                { itemIndex: i, description: jobPoll.failure.description },
+              );
             }
 
             // Still processing (200 with status: "processing") — continue polling
@@ -5243,13 +5343,28 @@ function handleApiError(
   itemIndex: number,
 ): never {
   const detail =
-    (body?.detail as string) ?? (body?.message as string) ?? "Unknown error";
+    toText(body?.detail) ?? toText(body?.message) ?? "Unknown error";
+
+  // A 403 without a JSON body was refused at the edge, before the API could
+  // judge the key; it says nothing about the target site.
+  if (statusCode === 403 && (typeof body !== "object" || body === null)) {
+    throw new NodeApiError(
+      ctx.getNode(),
+      {},
+      {
+        message: "Request refused (403)",
+        description: `AlterLab refused the request before it reached the API. Check that your API key or OAuth2 connection is valid: ${keysUrl("error_403")}`,
+        httpCode: "403",
+        itemIndex,
+      },
+    );
+  }
 
   switch (statusCode) {
     case 401:
       throw new NodeApiError(ctx.getNode(), body, {
         message: "Invalid API key",
-        description: `${detail}. Check your API key or get a new one at https://app.alterlab.io/dashboard/keys?${UTM}`,
+        description: `${detail}. Check or create a key at ${keysUrl("error_401")} (OAuth2: reconnect the credential). New to AlterLab? Sign up free: ${signupUrl("error_401")}`,
         httpCode: "401",
         itemIndex,
       });
@@ -5257,7 +5372,7 @@ function handleApiError(
     case 402:
       throw new NodeApiError(ctx.getNode(), body, {
         message: "Insufficient balance",
-        description: `Top up your balance at https://app.alterlab.io/dashboard/billing?${UTM}`,
+        description: `Top up your balance at ${billingUrl("error_402")}`,
         httpCode: "402",
         itemIndex,
       });
@@ -5265,7 +5380,7 @@ function handleApiError(
     case 429:
       throw new NodeApiError(ctx.getNode(), body, {
         message: "Rate limit exceeded",
-        description: `${detail}. Upgrade your plan for higher rate limits at https://alterlab.io/pricing?${UTM}`,
+        description: `${describeRateLimit(body)}. Add balance for higher rate limits: ${pricingUrl("error_429")}`,
         httpCode: "429",
         itemIndex,
       });

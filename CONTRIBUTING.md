@@ -229,6 +229,6 @@ For support questions (not bugs), use [support@alterlab.io](mailto:support@alter
 
 Testing against the AlterLab API requires an account and API key.
 
-[Sign up at app.alterlab.io](https://app.alterlab.io/signin) — new accounts receive $1 free balance, which is enough for several thousand test scrapes at the lowest tier.
+[Sign up at alterlab.io](https://alterlab.io/signup?callbackUrl=%2Fdashboard%2Fkeys&utm_source=n8n&utm_medium=integration&utm_campaign=contributing) — new accounts receive $1 free balance, which is enough for several thousand test scrapes at the lowest tier.
 
 Do not commit API keys or credentials to the repository. If you accidentally expose a key, revoke it immediately from your dashboard and generate a new one.
