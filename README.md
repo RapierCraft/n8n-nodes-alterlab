@@ -75,6 +75,8 @@ npm install n8n-nodes-alterlab
 1. Add an AlterLab node and choose **Create New → AlterLab OAuth2 API**
 2. Click **Connect my account**, sign in (or create a free account in the same window) and approve access
 
+The node needs four permissions: `scrape`, `account:read` (credential test), `billing:read` (Get Balance) and `sessions` (Session operations). n8n 2.49 and newer asks for exactly these. Older n8n versions ask for every permission AlterLab offers, including creating an API key and controlling Hands; to avoid that, use the manual registration below or an API key. If you connected before 0.15.6 with a manually registered client, register a new one with the scopes below and reconnect.
+
 **Option B — API key (works everywhere, including plain-HTTP n8n):**
 1. [Sign up free](https://alterlab.io/signup?callbackUrl=%2Fdashboard%2Fkeys&utm_source=n8n&utm_medium=integration&utm_campaign=readme_setup) and copy your API key
 2. In n8n: **Credentials → New → AlterLab API** → paste key
@@ -88,7 +90,7 @@ Requirements:
 
 #### Manual client registration (if you cannot use dynamic registration)
 
-In the credential, switch **Register Client Automatically** off, then register your n8n callback once. Your callback is shown in the credential as **OAuth Redirect URL** (`https://<your-n8n>/rest/oauth2-credential/callback`):
+In the credential, switch **Register Client Automatically** off (n8n 2.49 and newer: choose the custom OAuth app setup mode at the top of the window), then register your n8n callback once. Your callback is shown in the credential as **OAuth Redirect URL** (`https://<your-n8n>/rest/oauth2-credential/callback`):
 
 ```bash
 curl -sS -X POST https://api.alterlab.io/api/v1/oauth/register \
@@ -98,13 +100,13 @@ curl -sS -X POST https://api.alterlab.io/api/v1/oauth/register \
     "redirect_uris": ["https://n8n.example.com/rest/oauth2-credential/callback"],
     "token_endpoint_auth_method": "none",
     "grant_types": ["authorization_code", "refresh_token"],
-    "scope": "scrape"
+    "scope": "scrape account:read billing:read sessions"
   }'
 ```
 
 Paste the returned `client_id` into **Client ID** and leave **Client Secret** empty (public PKCE client). Registration is limited to 5 requests per hour per IP address.
 
-Supported scopes are `scrape` (read and write, enough for every operation of this node), `read`, `write` and `billing`.
+Register all four scopes: a token without one of them is refused (403) on the operations that need it.
 
 > Do not put `https://api.alterlab.io/api/v1/oauth/authorize` into an *Authorization URL* field yourself: the AlterLab credential already sets the correct browser route (`https://alterlab.io/oauth/authorize`).
 

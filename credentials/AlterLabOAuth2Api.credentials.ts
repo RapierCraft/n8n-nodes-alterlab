@@ -19,6 +19,10 @@ import { SOURCE_HEADER, SOURCE_VALUE } from "../nodes/AlterLab/params";
  * client for this instance's own callback URL and runs PKCE (S256). Users who
  * cannot use dynamic registration switch it off and paste a client ID obtained
  * from `POST /api/v1/oauth/register` (see README).
+ *
+ * `dynamicClientRegistration = true` makes n8n 2.49+ register and authorize
+ * with the `scope` default below. Without it, and on older n8n regardless, n8n
+ * requests every scope in the server's `scopes_supported`.
  */
 
 export const ALTERLAB_API_URL = "https://api.alterlab.io";
@@ -26,14 +30,23 @@ export const ALTERLAB_API_URL = "https://api.alterlab.io";
 export const ALTERLAB_AUTHORIZE_URL = "https://alterlab.io/oauth/authorize";
 export const ALTERLAB_TOKEN_URL = `${ALTERLAB_API_URL}/api/v1/oauth/token`;
 /** Scope vocabulary of the AlterLab authorization server (`scopes_supported`). */
-export const ALTERLAB_OAUTH_SCOPES = ["scrape", "read", "write", "billing"];
+export const ALTERLAB_OAUTH_SCOPES = [
+  "scrape",
+  "account:read",
+  "billing:read",
+  "sessions",
+  "hands:read",
+  "hands:write",
+  "hands:control",
+  "api_key:issue",
+];
 /**
- * `scrape` grants the read+write API permissions every node operation needs
- * (including Account > Get Balance, which is not scope-gated). Manual
- * registrations should request only this; dynamic registration requests the
- * full `scopes_supported` list because n8n does so itself.
+ * The minimum the shipped operations need; AlterLab refuses an OAuth token on
+ * any route whose scope it lacks. `scrape`: scrape, jobs, estimate, crawl,
+ * search, map, extract and batch. `account:read`: the credential test.
+ * `billing:read`: Account > Get Balance. `sessions`: the Session operations.
  */
-export const ALTERLAB_DEFAULT_SCOPE = "scrape";
+export const ALTERLAB_DEFAULT_SCOPE = "scrape account:read billing:read sessions";
 
 export class AlterLabOAuth2Api implements ICredentialType {
   name = "alterLabOAuth2Api";
@@ -46,6 +59,8 @@ export class AlterLabOAuth2Api implements ICredentialType {
     "https://docs.alterlab.io/api?utm_source=n8n&utm_medium=integration&utm_campaign=community_node";
 
   extends = ["oAuth2Api"];
+
+  dynamicClientRegistration = true;
 
   properties: INodeProperties[] = [
     {
@@ -61,7 +76,7 @@ export class AlterLabOAuth2Api implements ICredentialType {
       type: "boolean",
       default: true,
       description:
-        "Whether n8n registers itself with AlterLab for this instance's callback URL (OAuth Dynamic Client Registration). Turn off only to use a client ID you registered yourself, see the package README.",
+        "Whether n8n registers itself with AlterLab for this instance's callback URL (OAuth Dynamic Client Registration). Turn off only to use a client ID you registered yourself, see the package README. On n8n 2.49+ use the setup mode choice at the top of this window instead.",
     },
     {
       displayName: "Server URL",
@@ -134,7 +149,7 @@ export class AlterLabOAuth2Api implements ICredentialType {
   ];
 
   // GET /api/v1/auth/identity accepts X-API-Key, Bearer sk_ and Bearer alo_at_
-  // (OAuth) credentials, spends no credits and does not need a scope.
+  // (OAuth) credentials and spends no credits. OAuth tokens need `account:read`.
   test: ICredentialTestRequest = {
     request: {
       baseURL: ALTERLAB_API_URL,

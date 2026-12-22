@@ -7,6 +7,8 @@
 - The credential Test sends `X-AlterLab-Source`, like every other request.
 - Clearer errors for a missing credential, an invalid key, an empty balance and a 403 refused before the API.
 - README prices brought up to date.
+- Fix: the OAuth2 credential requested only `scrape`, so with a manually registered client the credential test and Get Balance failed with 403, as did Session operations. It now requests `scrape account:read billing:read sessions`. Manually registered clients must be registered again with these scopes.
+- n8n 2.49+ now asks consent for those four permissions only, not everything AlterLab offers.
 
 ## [0.15.5] - 2026-12-07
 
