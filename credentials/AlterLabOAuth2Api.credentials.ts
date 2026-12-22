@@ -3,6 +3,7 @@ import type {
   ICredentialType,
   INodeProperties,
 } from "n8n-workflow";
+import { SOURCE_HEADER, SOURCE_VALUE } from "../nodes/AlterLab/params";
 
 /**
  * AlterLab OAuth2 (Authorization Code + PKCE, public client).
@@ -47,6 +48,13 @@ export class AlterLabOAuth2Api implements ICredentialType {
   extends = ["oAuth2Api"];
 
   properties: INodeProperties[] = [
+    {
+      displayName:
+        "New to AlterLab? Click Connect my account: you can create a free account in the same window. Needs n8n 2.10+ served over HTTPS, otherwise use the API Key credential.",
+      name: "signupNotice",
+      type: "notice",
+      default: "",
+    },
     {
       displayName: "Register Client Automatically",
       name: "useDynamicClientRegistration",
@@ -132,6 +140,7 @@ export class AlterLabOAuth2Api implements ICredentialType {
       baseURL: ALTERLAB_API_URL,
       url: "/api/v1/auth/identity",
       method: "GET",
+      headers: { [SOURCE_HEADER]: SOURCE_VALUE },
     },
   };
 }

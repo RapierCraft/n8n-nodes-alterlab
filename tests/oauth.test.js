@@ -35,7 +35,7 @@ function values(overrides = {}) {
 
 test("every override uses a property name inherited from n8n's oAuth2Api (ALT-80)", () => {
   const inheritedNames = new Set(inherited.map((p) => p.name));
-  for (const p of cred.properties) {
+  for (const p of cred.properties.filter((p) => p.type !== "notice")) {
     assert.ok(inheritedNames.has(p.name), `${p.name} is not an inherited oAuth2Api property`);
   }
   assert.equal(byName.authorizationUrl, undefined, "authorizationUrl is not an n8n property; use authUrl");
@@ -107,13 +107,13 @@ test("OAuth credential test is valid for OAuth bearer tokens", () => {
   assert.ok(!request.url.includes("usage"));
 });
 
-test("API-key credential stays the unchanged default", () => {
+test("API-key credential is unchanged and OAuth2 is listed first", () => {
   const apiKey = new AlterLabApi();
   assert.equal(apiKey.name, "alterLabApi");
   assert.equal(apiKey.authenticate.properties.headers["X-API-Key"], "={{$credentials.apiKey}}");
   assert.equal(apiKey.properties.find((p) => p.name === "baseUrl").default, "https://api.alterlab.io");
   const creds = new AlterLab().description.credentials.map((c) => c.name);
-  assert.deepEqual(creds, ["alterLabApi", "alterLabOAuth2Api"]);
+  assert.deepEqual(creds, ["alterLabOAuth2Api", "alterLabApi"]);
 });
 
 test("package manifest registers both credentials", () => {

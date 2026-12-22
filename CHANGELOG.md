@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.15.6] - 2026-12-22
+
+- Fix: every sign-up, API key and billing link pointed at `app.alterlab.io`, which does not resolve. They now point at `alterlab.io`.
+- OAuth2 ("Sign in with AlterLab") is listed first and explains that new users can sign up while connecting. API-key credentials and saved workflows are unchanged.
+- The credential Test sends `X-AlterLab-Source`, like every other request.
+- Clearer errors for a missing credential, an invalid key, an empty balance and a 403 refused before the API.
+- README prices brought up to date.
+
 ## [0.15.5] - 2026-12-07
 
 - Sync node fields with the AlterLab OpenAPI spec

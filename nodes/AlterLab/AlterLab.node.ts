@@ -46,8 +46,7 @@ import {
   parseCrawlExport,
   parseJsonArrayParam,
 } from "./params";
-
-const UTM = "utm_source=n8n&utm_medium=integration&utm_campaign=community_node";
+import { billingUrl, keysUrl, pricingUrl, signupUrl } from "./links";
 
 export class AlterLab implements INodeType {
   description: INodeTypeDescription = {
@@ -71,12 +70,12 @@ export class AlterLab implements INodeType {
     outputs: [NodeConnectionTypes.Main],
     credentials: [
       {
-        name: "alterLabApi",
-        displayName: "API Key",
+        name: "alterLabOAuth2Api",
+        displayName: "Sign in with AlterLab (Recommended)",
       },
       {
-        name: "alterLabOAuth2Api",
-        displayName: "OAuth2",
+        name: "alterLabApi",
+        displayName: "API Key",
       },
     ],
     properties: [
@@ -3553,7 +3552,18 @@ export class AlterLab implements INodeType {
           credType = "alterLabOAuth2Api";
         } catch {
           // OAuth2 not configured, fall back to API key
-          credentials = await this.getCredentials("alterLabApi");
+          try {
+            credentials = await this.getCredentials("alterLabApi");
+          } catch (error) {
+            throw new NodeOperationError(
+              this.getNode(),
+              "No usable AlterLab credential",
+              {
+                itemIndex: i,
+                description: `${(error as Error).message}. Select or create a credential on this node. New to AlterLab? Sign up free: ${signupUrl("error_no_credential")}`,
+              },
+            );
+          }
         }
 
         const apiBaseUrl = normalizeBaseUrl(
@@ -5335,11 +5345,26 @@ function handleApiError(
   const detail =
     toText(body?.detail) ?? toText(body?.message) ?? "Unknown error";
 
+  // A 403 without a JSON body was refused at the edge, before the API could
+  // judge the key; it says nothing about the target site.
+  if (statusCode === 403 && (typeof body !== "object" || body === null)) {
+    throw new NodeApiError(
+      ctx.getNode(),
+      {},
+      {
+        message: "Request refused (403)",
+        description: `AlterLab refused the request before it reached the API. Check that your API key or OAuth2 connection is valid: ${keysUrl("error_403")}`,
+        httpCode: "403",
+        itemIndex,
+      },
+    );
+  }
+
   switch (statusCode) {
     case 401:
       throw new NodeApiError(ctx.getNode(), body, {
         message: "Invalid API key",
-        description: `${detail}. Check your API key or get a new one at https://app.alterlab.io/dashboard/keys?${UTM}`,
+        description: `${detail}. Check or create a key at ${keysUrl("error_401")} (OAuth2: reconnect the credential). New to AlterLab? Sign up free: ${signupUrl("error_401")}`,
         httpCode: "401",
         itemIndex,
       });
@@ -5347,7 +5372,7 @@ function handleApiError(
     case 402:
       throw new NodeApiError(ctx.getNode(), body, {
         message: "Insufficient balance",
-        description: `Top up your balance at https://app.alterlab.io/dashboard/billing?${UTM}`,
+        description: `Top up your balance at ${billingUrl("error_402")}`,
         httpCode: "402",
         itemIndex,
       });
@@ -5355,7 +5380,7 @@ function handleApiError(
     case 429:
       throw new NodeApiError(ctx.getNode(), body, {
         message: "Rate limit exceeded",
-        description: `${describeRateLimit(body)}. Upgrade your plan for higher rate limits at https://alterlab.io/pricing?${UTM}`,
+        description: `${describeRateLimit(body)}. Add balance for higher rate limits: ${pricingUrl("error_429")}`,
         httpCode: "429",
         itemIndex,
       });

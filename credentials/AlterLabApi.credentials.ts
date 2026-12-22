@@ -4,6 +4,8 @@ import type {
   ICredentialType,
   INodeProperties,
 } from "n8n-workflow";
+import { keysUrl, signupUrl } from "../nodes/AlterLab/links";
+import { SOURCE_HEADER, SOURCE_VALUE } from "../nodes/AlterLab/params";
 
 export class AlterLabApi implements ICredentialType {
   name = "alterLabApi";
@@ -23,8 +25,7 @@ export class AlterLabApi implements ICredentialType {
       typeOptions: { password: true },
       default: "",
       required: true,
-      description:
-        'Your AlterLab API key. <a href="https://app.alterlab.io/dashboard/keys?utm_source=n8n&utm_medium=integration&utm_campaign=community_node" target="_blank">Find your API key</a> or <a href="https://app.alterlab.io/signin?redirect=/dashboard/keys&source=n8n&utm_source=n8n&utm_medium=integration&utm_campaign=community_node" target="_blank">sign up free — $1 balance, up to 5,000 scrapes</a>.',
+      description: `New to AlterLab? <a href="${signupUrl("credential_api_key")}" target="_blank">Sign up free</a> ($1 balance, no card), then copy a key from <a href="${keysUrl("credential_api_key")}" target="_blank">API Keys</a>. Or skip the key and use the Sign in with AlterLab (OAuth2) credential.`,
     },
     {
       displayName: "Base URL",
@@ -57,6 +58,7 @@ export class AlterLabApi implements ICredentialType {
       url:
         "={{($credentials.baseUrl || 'https://api.alterlab.io').replace(/\\/+$/, '').endsWith('/api/v1') ? 'auth/identity' : 'api/v1/auth/identity'}}",
       method: "GET",
+      headers: { [SOURCE_HEADER]: SOURCE_VALUE },
     },
   };
 }
