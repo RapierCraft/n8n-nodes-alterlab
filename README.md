@@ -73,7 +73,7 @@ npm install n8n-nodes-alterlab
 
 **Option A — Sign in with AlterLab (OAuth2, recommended: no key to copy):**
 1. Add an AlterLab node and choose **Create New → AlterLab OAuth2 API**
-2. Click **Connect my account**, sign in (or create a free account in the same window) and approve access
+2. Click **Connect**, sign in (or create a free account in the same window) and approve access
 
 The node needs four permissions: `scrape`, `account:read` (credential test), `billing:read` (Get Balance) and `sessions` (Session operations). n8n 2.49 and newer asks for exactly these. Older n8n versions ask for every permission AlterLab offers, including creating an API key and controlling Hands; to avoid that, use the manual registration below or an API key. If you connected before 0.15.6 with a manually registered client, register a new one with the scopes below and reconnect.
 
@@ -85,7 +85,7 @@ That is the whole setup on n8n Cloud and on self-hosted n8n. The credential uses
 
 Requirements:
 - n8n 2.10 or newer (verified on 2.10.2), which has dynamic client registration built into its OAuth2 credential. Older n8n: use Option B or the manual registration below.
-- Your n8n must be reachable over **HTTPS** at its public URL (`WEBHOOK_URL` / `N8N_EDITOR_BASE_URL`); AlterLab only accepts `https://` redirect URIs for n8n-style (web) clients, so a plain `http://` callback is rejected.
+- Your n8n must be served over **HTTPS** (`WEBHOOK_URL` / `N8N_EDITOR_BASE_URL`), or on `http://localhost` for a local n8n. A plain `http://` callback on any other host is rejected.
 - Access tokens are short lived (1 hour) and n8n refreshes them automatically with the refresh token; reconnect only if you revoke access in AlterLab.
 
 #### Manual client registration (if you cannot use dynamic registration)
@@ -104,7 +104,7 @@ curl -sS -X POST https://api.alterlab.io/api/v1/oauth/register \
   }'
 ```
 
-Paste the returned `client_id` into **Client ID** and leave **Client Secret** empty (public PKCE client). Registration is limited to 5 requests per hour per IP address.
+Paste the returned `client_id` into **Client ID** and leave **Client Secret** empty (public PKCE client). For a local n8n with an `http://localhost` callback, also send `"application_type": "native"`. Registration is limited to 5 requests per hour per IP address.
 
 Register all four scopes: a token without one of them is refused (403) on the operations that need it.
 
@@ -295,7 +295,7 @@ Yes. AlterLab handles all major e-commerce anti-bot protection including Cloudfl
 
 ### Does AlterLab work with n8n Cloud and self-hosted n8n?
 
-Yes, both. Install via **Settings → Community Nodes** on n8n Cloud, or `npm install n8n-nodes-alterlab` for self-hosted. OAuth2 authentication works on both (see *Connect Your Account* for the HTTPS callback requirement on self-hosted n8n).
+Yes, both. Install via **Settings → Community Nodes** on n8n Cloud, or `npm install n8n-nodes-alterlab` for self-hosted. OAuth2 authentication works on both (see *Connect Your Account*: self-hosted n8n needs HTTPS, or `http://localhost` for a local n8n).
 
 ### Is there rate limiting?
 

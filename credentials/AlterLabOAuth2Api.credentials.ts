@@ -65,7 +65,7 @@ export class AlterLabOAuth2Api implements ICredentialType {
   properties: INodeProperties[] = [
     {
       displayName:
-        "New to AlterLab? Click Connect my account: you can create a free account in the same window. Needs n8n 2.10+ served over HTTPS, otherwise use the API Key credential.",
+        "New to AlterLab? Click Connect: you can create a free account in the same window. Needs n8n 2.10+ served over HTTPS, or on http://localhost for a local n8n; otherwise use the API Key credential.",
       name: "signupNotice",
       type: "notice",
       default: "",

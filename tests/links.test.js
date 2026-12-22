@@ -43,6 +43,17 @@ test("the API key help links to tagged sign-up and keys pages", () => {
   assert.ok(help.includes(`https://alterlab.io/dashboard/keys?${tags}`));
 });
 
+test("the sign-up link is visible in the API key credential, not only in a tooltip", () => {
+  const notice = new AlterLabApi().properties.find((p) => p.type === "notice");
+  assert.ok(notice.displayName.includes("https://alterlab.io/signup?callbackUrl=%2Fdashboard%2Fkeys&utm_source=n8n&utm_medium=integration&utm_campaign=credential_api_key"));
+});
+
+test("the OAuth notice names n8n's Connect button and allows a local n8n", () => {
+  const notice = new AlterLabOAuth2Api().properties.find((p) => p.type === "notice");
+  assert.match(notice.displayName, /Click Connect:/);
+  assert.match(notice.displayName, /HTTPS, or on http:\/\/localhost/);
+});
+
 function context({ statusCode = 200, body = {}, noCredential = false }) {
   return {
     getInputData: () => [{}],

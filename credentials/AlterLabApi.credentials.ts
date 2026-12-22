@@ -19,6 +19,12 @@ export class AlterLabApi implements ICredentialType {
 
   properties: INodeProperties[] = [
     {
+      displayName: `New to AlterLab? <a href="${signupUrl("credential_api_key")}" target="_blank">Sign up free</a> ($1 balance, no card) to get an API key.`,
+      name: "signupNotice",
+      type: "notice",
+      default: "",
+    },
+    {
       displayName: "API Key",
       name: "apiKey",
       type: "string",
