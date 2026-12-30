@@ -69,6 +69,8 @@ In your n8n instance: **Settings → Community Nodes → Install → `n8n-nodes-
 npm install n8n-nodes-alterlab
 ```
 
+Need actions on websites too, such as signing in, filling forms or clicking through steps? [AlterLab Hands](https://www.npmjs.com/package/alterlab-hands) lets your AI tool do them in your own Chrome, with your approval: `npm i -g alterlab-hands` (free, early release).
+
 ### Connect Your Account
 
 **Option A — API key (default, works everywhere):**
